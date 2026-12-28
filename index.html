@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TreasuryDirect — U.S. Treasury Securities</title>
+<style>
+  :root{
+    --bg:#0b0f19;
+    --panel:#131a2a;
+    --panel-2:#1a2333;
+    --line:#24304a;
+    --text:#e8edf7;
+    --muted:#8b9ab5;
+    --gold:#f0c14b;
+    --gold-dim:#c99f2e;
+    --green:#3ddc97;
+    --red:#ff6b6b;
+    --radius:14px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #1a2540 0%, transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, #1d1a30 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:32px;
+    padding:14px 32px;
+    background:rgba(11,15,25,.82);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+
+  .brand{display:flex;align-items:center;gap:11px;}
+  .logo{
+    width:38px;height:38px;border-radius:10px;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--gold),#a8801f);
+    color:#0b0f19;flex-shrink:0;
+  }
+  .logo svg{width:21px;height:21px;}
+  .brand-text{font-size:16px;font-weight:700;letter-spacing:-.2px;}
+  .brand-text span{color:var(--gold);}
+
+  .nav{display:flex;gap:4px;margin-left:8px;}
+  .nav a{
+    padding:8px 14px;border-radius:9px;
+    font-size:13.5px;font-weight:500;color:var(--muted);
+    text-decoration:none;transition:.18s;
+  }
+  .nav a:hover{color:var(--text);background:rgba(255,255,255,.05);}
+  .nav a.active{color:var(--gold);background:rgba(240,193,75,.1);}
+
+  .user{margin-left:auto;display:flex;align-items:center;gap:11px;}
+  .avatar{
+    width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,#2f4a7a,#1c2c47);
+    font-size:12.5px;font-weight:700;color:#a9c4ee;
+    border:1px solid var(--line);
+  }
+  .user-info{display:flex;flex-direction:column;line-height:1.25;}
+  .user-info span{font-size:13px;font-weight:600;}
+  .user-info small{font-size:11px;color:var(--muted);}
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:1240px;margin:0 auto;padding:32px;}
+
+  .page-head{margin-bottom:24px;}
+  .page-head h1{font-size:24px;font-weight:700;letter-spacing:-.4px;}
+  .page-head p{font-size:13.5px;color:var(--muted);margin-top:6px;}
+
+  /* ---------- Hero grid ---------- */
+  .hero-grid{
+    display:grid;grid-template-columns:1.55fr 1fr;gap:20px;
+    margin-bottom:26px;
+  }
+
+  .balance-card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(150deg,#17223a 0%, #101827 55%, #0e1421 100%);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 28px;
+  }
+  .balance-card::after{
+    content:"";position:absolute;right:-70px;top:-70px;
+    width:240px;height:240px;border-radius:50%;
+    background:radial-gradient(circle, rgba(240,193,75,.16), transparent 68%);
+    pointer-events:none;
+  }
+
+  .bal-label{
+    font-size:11.5px;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;gap:8px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+       box-shadow:0 0 0 3px rgba(61,220,151,.16);}
+
+  .bal-amount{
+    font-size:44px;font-weight:700;letter-spacing:-1.6px;
+    margin:12px 0 4px;font-variant-numeric:tabular-nums;
+  }
+  .bal-sub{font-size:13px;color:var(--muted);}
+  .bal-sub b{color:var(--green);font-weight:600;}
+
+  .bal-stats{
+    display:flex;gap:34px;margin-top:24px;
+    padding-top:20px;border-top:1px solid var(--line);
+  }
+  .stat span{display:block;font-size:11.5px;color:var(--muted);
+             text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+  .stat strong{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;}
+
+  /* ---------- Snapshot ---------- */
+  .snapshot{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px 24px;
+    display:flex;flex-direction:column;
+  }
+  .snapshot h3{
+    font-size:12px;text-transform:uppercase;letter-spacing:.1em;
+    color:var(--muted);font-weight:600;margin-bottom:16px;
+  }
+  .snap-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 0;border-bottom:1px solid rgba(36,48,74,.55);
+  }
+  .snap-row:last-child{border-bottom:none;padding-bottom:0;}
+  .snap-name{font-size:13.5px;color:#c3cfe4;}
+  .snap-name small{display:block;font-size:11px;color:var(--muted);margin-top:2px;}
+  .snap-val{text-align:right;font-variant-numeric:tabular-nums;}
+  .snap-val b{font-size:15px;font-weight:650;}
+  .snap-val em{
+    display:block;font-size:11.5px;font-style:normal;margin-top:2px;
+  }
+  .up{color:var(--green);}
+  .down{color:var(--red);}
+
+  /* ---------- Section ---------- */
+  .section-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;margin-bottom:16px;flex-wrap:wrap;
+  }
+  .section-head h2{font-size:17px;font-weight:650;letter-spacing:-.2px;}
+
+  .tabs{display:flex;gap:6px;background:var(--panel);
+        border:1px solid var(--line);border-radius:10px;padding:4px;}
+  .tab{
+    padding:7px 15px;border-radius:7px;font-size:12.5px;font-weight:600;
+    color:var(--muted);background:none;border:none;cursor:pointer;
+    transition:.18s;font-family:inherit;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active{background:rgba(240,193,75,.13);color:var(--gold);}
+
+  /* ---------- Table ---------- */
+  .table-card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;
+  }
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:840px;}
+
+  thead th{
+    text-align:left;padding:13px 18px;
+    font-size:11px;font-weight:600;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--muted);
+    background:rgba(255,255,255,.02);
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody td{
+    padding:15px 18px;font-size:13.5px;
+    border-bottom:1px solid rgba(36,48,74,.55);
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr{transition:background .16s;}
+  tbody tr:hover{background:rgba(240,193,75,.045);}
+
+  .sec-name{font-weight:600;font-size:14px;}
+  .sec-cusip{font-size:11px;color:var(--muted);margin-top:3px;
+             letter-spacing:.04em;font-weight:400;}
+  .yield{color:var(--green);font-weight:650;}
+  .muted{color:var(--muted);}
+
+  .btn-buy{
+    padding:8px 18px;border-radius:8px;border:none;cursor:pointer;
+    font-family:inherit;font-size:12.5px;font-weight:700;
+    color:#0b0f19;background:linear-gradient(145deg,var(--gold),var(--gold-dim));
+    transition:.18s;letter-spacing:.02em;
+  }
+  .btn-buy:hover{transform:translateY(-1px);
+                 box-shadow:0 6px 18px rgba(240,193,75,.28);}
+  .btn-buy:active{transform:translateY(0);}
+
+  /* ---------- Holdings ---------- */
+  .holdings{margin-top:34px;}
+  .empty{
+    background:var(--panel);border:1px dashed var(--line);
+    border-radius:var(--radius);padding:44px 24px;text-align:center;
+  }
+  .empty svg{width:34px;height:34px;color:#3a4a6b;margin-bottom:12px;}
+  .empty p{font-size:14.5px;font-weight:600;margin-bottom:5px;}
+  .empty span{font-size:13px;color:var(--muted);}
+
+  .hold-item{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:16px 20px;margin-bottom:10px;
+    flex-wrap:wrap;
+  }
+  .hold-left{display:flex;align-items:center;gap:14px;}
+  .hold-icon{
+    width:38px;height:38px;border-radius:10px;flex-shrink:0;
+    display:grid;place-items:center;
+    background:rgba(240,193,75,.11);color:var(--gold);
+    font-size:11px;font-weight:700;
+  }
+  .hold-title{font-size:14px;font-weight:600;}
+  .hold-meta{font-size:11.5px;color:var(--muted);margin-top:3px;}
+  .hold-right{text-align:right;font-variant-numeric:tabular-nums;}
+  .hold-right b{font-size:15px;font-weight:650;display:block;}
+  .hold-right small{font-size:11.5px;color:var(--green);}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:100;
+    background:rgba(5,8,14,.72);backdrop-filter:blur(5px);
+    display:none;place-items:center;padding:24px;
+  }
+  .overlay.show{display:grid;}
+
+  .modal{
+    width:100%;max-width:440px;
+    background:linear-gradient(160deg,#18223a,#101725);
+    border:1px solid var(--line);border-radius:18px;
+    padding:26px;position:relative;
+    box-shadow:0 30px 70px rgba(0,0,0,.6);
+    animation:pop .22s ease-out;
+  }
+  @keyframes pop{
+    from{opacity:0;transform:translateY(12px) scale(.97);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+
+  .modal h3{font-size:17px;font-weight:650;margin-bottom:4px;}
+  .modal .close{
+    position:absolute;top:18px;right:18px;
+    width:30px;height:30px;border-radius:8px;cursor:pointer;
+    background:rgba(255,255,255,.06);border:none;color:var(--muted);
+    font-size:18px;line-height:1;transition:.18s;
+  }
+  .modal .close:hover{background:rgba(255,255,255,.12);color:var(--text);}
+
+  .modal-sec{
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    border-radius:11px;padding:14px 16px;margin:18px 0;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  .modal-sec .n{font-size:14px;font-weight:600;}
+  .modal-sec .c{font-size:11px;color:var(--muted);margin-top:3px;}
+  .modal-sec .y{font-size:15px;font-weight:700;color:var(--green);}
+
+  .field-label{
+    display:block;font-size:11.5px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);margin-bottom:8px;
+  }
+  .input-wrap{position:relative;}
+  .input-wrap span{
+    position:absolute;left:15px;top:50%;transform:translateY(-50%);
+    color:var(--muted);font-size:15px;font-weight:600;
+  }
+  .input-wrap input{
+    width:100%;padding:13px 15px 13px 30px;
+    background:#0c1220;border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-size:16px;font-weight:600;
+    font-family:inherit;font-variant-numeric:tabular-nums;
+    outline:none;transition:.18s;
+  }
+  .input-wrap input:focus{
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(240,193,75,.13);
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .input-wrap input[type=number]{-moz-appearance:textfield;}
+
+  .quick{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap;}
+  .quick button{
+    padding:6px 13px;border-radius:7px;cursor:pointer;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    color:var(--muted);font-size:12px;font-weight:600;
+    font-family:inherit;transition:.16s;
+  }
+  .quick button:hover{color:var(--gold);border-color:rgba(240,193,75,.4);}
+
+  .summary{
+    margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+    display:flex;flex-direction:column;gap:9px;
+  }
+  .sum-row{display:flex;justify-content:space-between;font-size:13px;}
+  .sum-row span{color:var(--muted);}
+  .sum-row b{font-weight:600;font-variant-numeric:tabular-nums;}
+
+  .btn-confirm{
+    width:100%;margin-top:20px;padding:13px;border-radius:10px;
+    border:none;cursor:pointer;font-family:inherit;
+    font-size:14px;font-weight:700;color:#0b0f19;
+    background:linear-gradient(145deg,var(--gold),var(--gold-dim));
+    transition:.18s;
+  }
+  .btn-confirm:hover{box-shadow:0 8px 24px rgba(240,193,75,.3);}
+  .btn-confirm:disabled{
+    opacity:.4;cursor:not-allowed;box-shadow:none;
+  }
+
+  .err{color:var(--red);font-size:12.5px;margin-top:10px;display:none;}
+  .err.show{display:block;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#16233b;border:1px solid rgba(61,220,151,.4);
+    color:var(--text);padding:13px 22px;border-radius:11px;
+    font-size:13.5px;font-weight:600;
+    box-shadow:0 14px 40px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:.28s;z-index:200;
+    display:flex;align-items:center;gap:9px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast svg{width:16px;height:16px;color:var(--green);}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:980px){
+    .nav{display:none;}
+    .hero-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    .topbar{padding:12px 18px;}
+    .wrap{padding:20px 18px;}
+    .user-info{display:none;}
+    .bal-amount{font-size:34px;}
+    .bal-stats{gap:22px;flex-wrap:wrap;}
+    .page-head h1{font-size:20px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M3 9l9-5 9 5H3z"/>
+      </svg>
+    </div>
+    <div class="brand-text">Treasury<span>Direct</span></div>
+  </div>
+
+  <nav class="nav">
+    <a href="#" class="active">Dashboard</a>
+    <a href="#">Buy Direct</a>
+    <a href="#">My Accounts</a>
+    <a href="#">Research</a>
+    <a href="#">Learn</a>
+  </nav>
+
+  <div class="user">
+    <div class="avatar">JD</div>
+    <div class="user-info">
+      <span>John Doe</span>
+      <small>Individual Account</small>
+    </div>
+  </div>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="wrap">
+
+  <div class="page-head">
+    <h1>Dashboard</h1>
+    <p>Manage your U.S. Treasury securities portfolio and explore current offerings.</p>
+  </div>
+
+  <!-- ---------- Hero ---------- -->
+  <section class="hero-grid">
+
+    <div class="balance-card">
+      <div class="bal-label">
+        <span class="dot"></span> Account Balance
+      </div>
+      <div class="bal-amount" id="balanceDisplay">$100,000.00</div>
+      <div class="bal-sub">
+        Available to invest: <b id="availableDisplay">$100,000.00</b>
+      </div>
+
+      <div class="bal-stats">
+        <div class="stat">
+          <span>Holdings</span>
+          <strong id="holdingsCount">$0.00</strong>
+        </div>
+        <div class="stat">
+          <span>Est. Annual Interest</span>
+          <strong id="interestDisplay">$0.00</strong>
+        </div>
+        <div class="stat">
+          <span>Avg. Yield</span>
+          <strong id="avgYield">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="snapshot">
+      <h3>Market Snapshot</h3>
+
+      <div class="snap-row">
+        <div class="snap-name">10-Year Treasury<small>Yield</small></div>
+        <div class="snap-val"><b>4.28%</b><em class="up">▲ +0.03</em></div>
+      </div>
+      <div class="snap-row">
+        <div class="snap-name">2-Year Treasury<small>Yield</small></div>
+        <div class="snap-val"><b>4.18%</b><em class="down">▼ −0.01</em></div>
+      </div>
+      <div class="snap-row">
+        <div class="snap-name">30-Year Bond<small>Yield</small></div>
+        <div class="snap-val"><b>4.55%</b><em class="up">▲ +0.02</em></div>
+      </div>
+      <div class="snap-row">
+        <div class="snap-name">Fed Funds Rate<small>Effective</small></div>
+        <div class="snap-val"><b>3.75%</b><em class="muted">unchanged</em></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ---------- Offerings ---------- -->
+  <section>
+    <div class="section-head">
+      <h2>Available Offerings</h2>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="bill">T-Bills</button>
+        <button class="tab" data-filter="note">T-Notes</button>
+        <button class="tab" data-filter="bond">T-Bonds</button>
+        <button class="tab" data-filter="tips">TIPS</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Security</th>
+              <th>Term</th>
+              <th>Yield</th>
+              <th>Price</th>
+              <th>Maturity</th>
+              <th>Min. Purchase</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="offeringBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- Holdings ---------- -->
+  <section class="holdings">
+    <div class="section-head">
+      <h2>Your Holdings</h2>
+    </div>
+    <div id="holdingsArea">
+      <div class="empty" id="emptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+        </svg>
+        <p>No holdings yet</p>
+        <span>Purchase a Treasury security above to start building your portfolio.</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= MODAL ================= -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close" id="closeModal">&times;</button>
+    <h3>Purchase Treasury Security</h3>
+
+    <div class="modal-sec">
+      <div>
+        <div class="n" id="mName">—</div>
+        <div class="c" id="mCusip">—</div>
+      </div>
+      <div class="y" id="mYield">—</div>
+    </div>
+
+    <label class="field-label" for="amountInput">Amount to invest</label>
+    <div class="input-wrap">
+      <span>$</span>
+      <input type="number" id="amountInput" min="100" step="100" value="10000">
+    </div>
+
+    <div class="quick">
+      <button data-amt="1000">$1,000</button>
+      <button data-amt="5000">$5,000</button>
+      <button data-amt="10000">$10,000</button>
+      <button data-amt="25000">$25,000</button>
+      <button data-amt="50000">$50,000</button>
+    </div>
+
+    <div class="err" id="errMsg"></div>
+
+    <div class="summary">
+      <div class="sum-row">
+        <span>Estimated annual interest</span>
+        <b id="mInterest">$0.00</b>
+      </div>
+      <div class="sum-row">
+        <span>Maturity date</span>
+        <b id="mMaturity">—</b>
+      </div>
+      <div class="sum-row">
+        <span>Remaining cash after purchase</span>
+        <b id="mRemaining">$0.00</b>
+      </div>
+    </div>
+
+    <button class="btn-confirm" id="confirmBtn">Confirm Purchase</button>
+  </div>
+</div>
+
+<!-- ================= TOAST ================= -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"/>
+  </svg>
+  <span id="toastText">Purchase completed</span>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const offerings = [
+  { id:1, name:"4-Week Bill",   type:"bill", term:"4 Weeks",  cusip:"912796ZY8", yield:4.28, price:99.67,  maturity:"Jan 30, 2026", min:100 },
+  { id:2, name:"8-Week Bill",   type:"bill", term:"8 Weeks",  cusip:"912796ZZ5", yield:4.31, price:99.34,  maturity:"Feb 27, 2026", min:100 },
+  { id:3, name:"13-Week Bill",  type:"bill", term:"13 Weeks", cusip:"912796ZV2", yield:4.35, price:98.92,  maturity:"Mar 20, 2026", min:100 },
+  { id:4, name:"26-Week Bill",  type:"bill", term:"26 Weeks", cusip:"912796ZX4", yield:4.22, price:97.88,  maturity:"Jun 12, 2026", min:100 },
+  { id:5, name:"52-Week Bill",  type:"bill", term:"52 Weeks", cusip:"912796ZT6", yield:4.05, price:96.05,  maturity:"Dec 18, 2026", min:100 },
+  { id:6, name:"2-Year Note",   type:"note", term:"2 Years",  cusip:"91282CKT7", yield:4.18, price:100.00, maturity:"Dec 31, 2027", min:100 },
+  { id:7, name:"5-Year Note",   type:"note", term:"5 Years",  cusip:"91282CKU4", yield:4.12, price:100.00, maturity:"Dec 31, 2030", min:100 },
+  { id:8, name:"10-Year Note",  type:"note", term:"10 Years", cusip:"91282CKV2", yield:4.28, price:100.00, maturity:"Dec 15, 2035", min:100 },
+  { id:9, name:"30-Year Bond",  type:"bond", term:"30 Years", cusip:"91281CKX9", yield:4.55, price:100.00, maturity:"Dec 15, 2055", min:100 },
+  { id:10,name:"10-Year TIPS",  type:"tips", term:"10 Years", cusip:"91282CKP5", yield:2.12, price:100.00, maturity:"Jan 15, 2036", min:100 }
+];
+
+/* ============ STATE ============ */
+let cash = 100000;
+let holdings = [];
+let currentOffering = null;
+let activeFilter = "all";
+
+/* ============ HELPERS ============ */
+const fmt  = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmt0 = n => "$" + n.toLocaleString("en-US", {maximumFractionDigits:0});
+
+const $ = id => document.getElementById(id);
+
+/* ============ RENDER OFFERINGS ============ */
+function renderOfferings(){
+  const body = $("offeringBody");
+  const list = activeFilter === "all"
+    ? offerings
+    : offerings.filter(o => o.type === activeFilter);
+
+  body.innerHTML = list.map(o => `
+    <tr>
+      <td>
+        <div class="sec-name">${o.name}</div>
+        <div class="sec-cusip">CUSIP ${o.cusip}</div>
+      </td>
+      <td class="muted">${o.term}</td>
+      <td><span class="yield">${o.yield.toFixed(2)}%</span></td>
+      <td>${fmt(o.price)}</td>
+      <td class="muted">${o.maturity}</td>
+      <td class="muted">${fmt0(o.min)}</td>
+      <td style="text-align:right">
+        <button class="btn-buy" data-id="${o.id}">Buy</button>
+      </td>
+    </tr>
+  `).join("");
+
+  body.querySelectorAll(".btn-buy").forEach(btn => {
+    btn.addEventListener("click", () => openModal(Number(btn.dataset.id)));
+  });
+}
+
+/* ============ TABS ============ */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    activeFilter = tab.dataset.filter;
+    renderOfferings();
+  });
+});
+
+/* ============ MODAL ============ */
+function openModal(id){
+  currentOffering = offerings.find(o => o.id === id);
+  const o = currentOffering;
+
+  $("mName").textContent  = o.name;
+  $("mCusip").textContent = "CUSIP " + o.cusip + " · " + o.term;
+  $("mYield").textContent = o.yield.toFixed(2) + "%";
+  $("mMaturity").textContent = o.maturity;
+
+  const input = $("amountInput");
+  input.value = Math.min(10000, cash) || 1000;
+  input.max = cash;
+
+  hideError();
+  updateSummary();
+  $("overlay").classList.add("show");
+  setTimeout(() => input.focus(), 60);
+}
+
+function closeModal(){
+  $("overlay").classList.remove("show");
+  currentOffering = null;
+}
+
+$("closeModal").addEventListener("click", closeModal);
+$("overlay").addEventListener("click", e => {
+  if (e.target === $("overlay")) closeModal();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+});
+
+/* ============ QUICK AMOUNTS ============ */
+document.querySelectorAll(".quick button").forEach(b => {
+  b.addEventListener("click", () => {
+    $("amountInput").value = b.dataset.amt;
+    hideError();
+    updateSummary();
+  });
+});
+
+/* ============ SUMMARY ============ */
+$("amountInput").addEventListener("input", () => {
+  hideError();
+  updateSummary();
+});
+
+function updateSummary(){
+  if (!currentOffering) return;
+  const amt = parseFloat($("amountInput").value) || 0;
+  const interest = amt * currentOffering.yield / 100;
+
+  $("mInterest").textContent  = fmt(interest);
+  $("mRemaining").textContent = fmt(Math.max(cash - amt, 0));
+}
+
+function showError(msg){
+  const el = $("errMsg");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function hideError(){
+  $("errMsg").classList.remove("show");
+}
+
+/* ============ CONFIRM PURCHASE ============ */
+$("confirmBtn").addEventListener("click", () => {
+  if (!currentOffering) return;
+
+  const amt = parseFloat($("amountInput").value);
+
+  if (!amt || amt <= 0){
+    return showError("Please enter a valid investment amount.");
+  }
+  if (amt < currentOffering.min){
+    return showError(`Minimum purchase for this security is ${fmt0(currentOffering.min)}.`);
+  }
+  if (amt % 100 !== 0){
+    return showError("Investment amount must be in multiples of $100.");
+  }
+  if (amt > cash){
+    return showError("Insufficient available funds.");
+  }
+
+  // Execute
+  cash -= amt;
+  const existing = holdings.find(h => h.id === currentOffering.id);
+  if (existing){
+    existing.amount += amt;
+  } else {
+    holdings.push({ ...currentOffering, amount: amt });
+  }
+
+  closeModal();
+  updateUI();
+  showToast(`Purchased ${fmt(amt)} of ${currentOffering.name}`);
+});
+
+/* ============ UPDATE UI ============ */
+function updateUI(){
+  // Balance
+  $("balanceDisplay").textContent  = fmt(cash);
+  $("availableDisplay").textContent = fmt(cash);
+
+  // Holdings value & interest
+  const totalValue = holdings.reduce((s, h) => s + h.amount, 0);
+  const totalInterest = holdings.reduce((s, h) => s + h.amount * h.yield / 100, 0);
+
+  $("holdingsCount").textContent   = fmt(totalValue);
+  $("interestDisplay").textContent = fmt(totalInterest);
+
+  if (totalValue > 0){
+    const avg = holdings.reduce((s,h) => s + h.yield * h.amount, 0) / totalValue;
+    $("avgYield").textContent = avg.toFixed(2) + "%";
+  } else {
+    $("avgYield").textContent = "—";
+  }
+
+  renderHoldings();
+}
+
+/* ============ RENDER HOLDINGS ============ */
+function renderHoldings(){
+  const area = $("holdingsArea");
+
+  if (holdings.length === 0){
+    area.innerHTML = `
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2"/>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+        </svg>
+        <p>No holdings yet</p>
+        <span>Purchase a Treasury security above to start building your portfolio.</span>
+      </div>`;
+    return;
+  }
+
+  area.innerHTML = holdings.map(h => {
+    const interest = h.amount * h.yield / 100;
+    return `
+      <div class="hold-item">
+        <div class="hold-left">
+          <div class="hold-icon">${h.term.replace(/ .*/, "")}<br><span style="font-size:8px">${h.type.toUpperCase()}</span></div>
+          <div>
+            <div class="hold-title">${h.name}</div>
+            <div class="hold-meta">CUSIP ${h.cusip} · Matures ${h.maturity}</div>
+          </div>
+        </div>
+        <div class="hold-right">
+          <b>${fmt(h.amount)}</b>
+          <small>+${fmt(interest)} / yr · ${h.yield.toFixed(2)}%</small>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* ============ TOAST ============ */
+let toastTimer;
+function showToast(msg){
+  $("toastText").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2800);
+}
+
+/* ============ INIT ============ */
+renderOfferings();
+updateUI();
+</script>
+</body>
+</html>
